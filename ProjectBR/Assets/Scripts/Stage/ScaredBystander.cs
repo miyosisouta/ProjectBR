@@ -53,6 +53,16 @@ namespace BomberRally
         [SerializeField] private Transform hideSpot;
         [SerializeField] private float moveSpeed = 2.2f;
 
+        [Header("試合前の演出（楽しく遊ぶ）")]
+        [Tooltip("遊んでいるときに跳ねる高さ")]
+        [SerializeField] private float playHopHeight = 0.18f;
+        [Tooltip("跳ねる速さ（回/秒）")]
+        [SerializeField] private float playHopSpeed = 2.2f;
+        [Tooltip("小さく走り回る範囲（半径）")]
+        [SerializeField] private float playRunRadius = 0.35f;
+        [Tooltip("体を左右に揺らす角度")]
+        [SerializeField] private float playSwayAngle = 12f;
+
         [Header("爆発の瞬間（大慌て）")]
         [Tooltip("爆発で大慌てするか。オフにすると小さく跳ねるだけ（消火に走る店員など）")]
         [SerializeField] private bool panicOnExplosion = true;
@@ -94,6 +104,31 @@ namespace BomberRally
 
         /// <summary>今の怖がりの段階（0〜2）。</summary>
         public int Level { get; private set; }
+
+        /// <summary>
+        /// true の間は怖がらず、楽しそうに跳ねて遊ぶ（試合前の演出用）。false に戻すと元の怖がり方に戻る。
+        /// </summary>
+        public bool Playing
+        {
+            get => playing;
+            set
+            {
+                if (playing == value) return;
+                playing = value;
+                playPhase = 0f;
+                if (value)
+                {
+                    fear = 0f;
+                    Level = 0;
+                    cower = 1f;
+                    transform.position = home;
+                    if (alert != null) alert.SetActive(false);
+                }
+            }
+        }
+
+        private bool playing;
+        private float playPhase;
 
         public void Bind(RallyManager rallyManager)
         {
@@ -158,6 +193,12 @@ namespace BomberRally
 
         private void Update()
         {
+            if (playing)
+            {
+                UpdatePlaying();
+                return;
+            }
+
             float target = manager != null ? manager.SpeedRatio : 0f;
             // 怖くなるのは速く、落ち着くのはゆっくり
             fear = Mathf.MoveTowards(fear, target, Time.deltaTime * (target > fear ? 3f : 0.6f));
@@ -178,6 +219,34 @@ namespace BomberRally
                     float pop = pt >= 0f ? 1.2f * (1f - Mathf.Clamp01(pt / 0.35f)) : 0f;
                     alert.transform.localScale = Vector3.one * (1f + pop + 0.15f * Mathf.Sin(Time.time * 14f));
                 }
+            }
+        }
+
+        /// <summary>試合前：ぴょんぴょん跳ねながら、その場で小さく走り回って遊ぶ。顔色は元のまま。</summary>
+        private void UpdatePlaying()
+        {
+            playPhase += Time.deltaTime;
+            float hopPhase = (playPhase * playHopSpeed + seed) * Mathf.PI;
+            float hop = Mathf.Abs(Mathf.Sin(hopPhase));
+            float a = playPhase * 1.6f + seed;
+            var run = new Vector3(Mathf.Sin(a), 0f, Mathf.Sin(2f * a) * 0.5f) * playRunRadius;
+            float runYaw = Mathf.Atan2(Mathf.Cos(a), Mathf.Cos(2f * a)) * Mathf.Rad2Deg * 0.6f;
+            float sway = Mathf.Sin(hopPhase) * playSwayAngle;
+
+            visual.localPosition = visualBasePosition + run + Vector3.up * hop * playHopHeight;
+            visual.localRotation = visualBaseRotation * Quaternion.Euler(0f, runYaw, sway);
+            var scale = visualBaseScale;
+            // 着地の瞬間だけ少しつぶれる
+            scale.y *= 1f - 0.08f * (1f - hop) * (1f - hop);
+            visual.localScale = scale;
+
+            foreach (var r in skinRenderers)
+            {
+                if (r == null) continue;
+                r.GetPropertyBlock(block);
+                block.SetColor(BaseColorId, skinColor);
+                block.SetColor(ColorId, skinColor);
+                r.SetPropertyBlock(block);
             }
         }
 

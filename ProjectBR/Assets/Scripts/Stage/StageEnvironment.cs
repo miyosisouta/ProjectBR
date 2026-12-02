@@ -125,6 +125,7 @@ namespace BomberRally
         private float elapsed;
         private float lastRefresh = -10f;
         private bool? lightsOn;
+        private bool released;
 
         public StageTimeOfDay TimeOfDay { get; private set; }
 
@@ -150,12 +151,34 @@ namespace BomberRally
 
         private void OnGameStarted(DifficultySettings settings)
         {
+            // 差し替えで捨てられたステージは、同じ GameStarted の中で呼ばれても何もしない
+            // （ここで光を当て直すと、新しいステージの時間帯を上書きしてしまう）
+            if (released) return;
             // 同じステージのまま次の試合が始まったときも、始まりの時間帯に戻す
             Apply(TimeOfDay);
         }
 
+        /// <summary>
+        /// ステージを差し替える前に呼ぶ。Destroy は次のフレームまで遅れるので、その前に光・空・試合のイベントからすぐ手を離す。
+        /// </summary>
+        public void Release()
+        {
+            if (released) return;
+            released = true;
+            if (manager != null) manager.GameStarted -= OnGameStarted;
+            manager = null;
+            foreach (var reaction in GetComponentsInChildren<IStageReaction>(true)) reaction.Bind(null);
+            if (skyboxInstance != null)
+            {
+                if (RenderSettings.skybox == skyboxInstance) RenderSettings.skybox = originalSkybox;
+                Destroy(skyboxInstance);
+                skyboxInstance = null;
+            }
+        }
+
         private void Update()
         {
+            if (released) return;
             if (manager != null && !manager.IsInPlay) return;
             if (elapsed >= transitionSeconds) return;
             elapsed += Time.deltaTime;
@@ -243,10 +266,7 @@ namespace BomberRally
 
         private void OnDestroy()
         {
-            if (manager != null) manager.GameStarted -= OnGameStarted;
-            if (skyboxInstance == null) return;
-            if (RenderSettings.skybox == skyboxInstance) RenderSettings.skybox = originalSkybox;
-            Destroy(skyboxInstance);
+            Release();
         }
     }
 }
