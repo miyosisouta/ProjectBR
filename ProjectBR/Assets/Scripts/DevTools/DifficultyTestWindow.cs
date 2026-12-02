@@ -157,6 +157,7 @@ namespace BomberRally
 
         private DifficultyLevel level;
         private DifficultySettings custom;
+        private StageLoader stageLoader;
         private bool customized;
         private Tab tab;
         private bool collapsed;
@@ -197,7 +198,7 @@ namespace BomberRally
             }
             manager.AutoStart = false;
             manager.GameFinished += OnGameFinished;
-            SelectLevel(DifficultySettings.Selected);
+            SelectLevel(DifficultySettings.Selected, previewStage: false);
         }
 
         private void OnDestroy()
@@ -207,7 +208,7 @@ namespace BomberRally
         }
 
         /// <summary>難易度を選び直す。詳細設定でいじった値はその難易度の値に戻る。</summary>
-        private void SelectLevel(DifficultyLevel next)
+        private void SelectLevel(DifficultyLevel next, bool previewStage = true)
         {
             level = next;
             DifficultySettings.Selected = next;
@@ -217,6 +218,14 @@ namespace BomberRally
             customized = false;
             saveMessage = "";
             editingText.Clear();
+
+            // 選んだ難易度のステージ・時間帯をすぐ見せる（Play を押す前から夕方なら夕方にしておく）
+            // Awake から呼ばれたときは StageLoader が自分の Start で読み込むので任せる
+            if (previewStage)
+            {
+                if (stageLoader == null) stageLoader = FindFirstObjectByType<StageLoader>();
+                if (stageLoader != null) stageLoader.Load(custom);
+            }
         }
 
         private void Play()

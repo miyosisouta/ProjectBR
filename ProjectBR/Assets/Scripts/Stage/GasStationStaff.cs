@@ -52,7 +52,7 @@ namespace BomberRally
         {
             if (pump == null) return;
             if (!queue.Contains(pump)) queue.Add(pump);
-            if (work == null) work = StartCoroutine(Work());
+            if (work == null) work = StartCoroutine(Work(reactionDelay));
         }
 
         /// <summary>すぐに持ち場へ戻す（試合のやり直しなど）。</summary>
@@ -64,9 +64,26 @@ namespace BomberRally
             transform.SetPositionAndRotation(home, homeRotation);
         }
 
-        private IEnumerator Work()
+        /// <summary>
+        /// 試合前の演出用。走らずに給油機の前へ立たせ、すぐに消火器を吹きかけ始める（消し終わったら歩いて持ち場へ戻る）。
+        /// standAngle で、いつもの立ち位置から給油機の周りを回った位置に立たせる（カメラから見えやすくするとき用）。
+        /// </summary>
+        public void ExtinguishImmediately(FuelPump pump, float standAngle = 0f)
         {
-            yield return new WaitForSeconds(reactionDelay);
+            if (pump == null) return;
+            ReturnHome();
+            var fire = pump.transform.position;
+            fire.y = home.y;
+            var stand = fire + Quaternion.AngleAxis(standAngle, Vector3.up) * (StandPoint(fire) - fire);
+            transform.position = stand;
+            Face(fire);
+            queue.Add(pump);
+            work = StartCoroutine(Work(0f));
+        }
+
+        private IEnumerator Work(float delay)
+        {
+            if (delay > 0f) yield return new WaitForSeconds(delay);
             while (true)
             {
                 yield return ExtinguishQueued();

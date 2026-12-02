@@ -18,6 +18,9 @@ namespace BomberRally
         private StageTimeOfDay loadedTime;
         private GameObject current;
 
+        /// <summary>今読み込んでいるステージ（プレハブの複製）。ステージがなければ null。</summary>
+        public GameObject Current => current;
+
         private void Awake()
         {
             if (manager == null) manager = FindFirstObjectByType<RallyManager>();
@@ -41,7 +44,16 @@ namespace BomberRally
             var time = settings != null ? settings.timeOfDay : StageTimeOfDay.Day;
             if (current != null && prefab == loadedPrefab && time == loadedTime) return;
 
-            if (current != null) Destroy(current);
+            if (current != null)
+            {
+                // Destroy は次のフレームまで遅れる。古いステージが同じフレームで光を当て直したり
+                // 試合のイベントに反応したりしないよう、先に手を離させる
+                var oldEnvironment = current.GetComponent<StageEnvironment>();
+                if (oldEnvironment != null) oldEnvironment.Release();
+                else foreach (var reaction in current.GetComponentsInChildren<IStageReaction>(true)) reaction.Bind(null);
+                current.SetActive(false);
+                Destroy(current);
+            }
             current = null;
             loadedPrefab = prefab;
             loadedTime = time;

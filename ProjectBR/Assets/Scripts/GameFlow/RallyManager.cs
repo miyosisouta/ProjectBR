@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -16,6 +17,7 @@ namespace BomberRally
         private enum State
         {
             Idle,
+            Intro,
             Serving,
             Flying,
             Exploded,
@@ -57,11 +59,21 @@ namespace BomberRally
         private string lastJudgement = "";
         private DifficultySettings difficulty;
         private readonly RallyRanking ranking = new RallyRanking();
+        private Coroutine introRoutine;
 
         private HitWindow HitWindow => difficulty.hitWindow;
 
         /// <summary>false にすると、シーン開始時に始めずに StartGame を待つ。Start より前（Awake）で設定する。</summary>
         public bool AutoStart { get; set; } = true;
+
+        /// <summary>
+        /// 試合前の演出（カメラ演出など）。設定されていれば StartGame のあと、最初のサーブの前に流す。
+        /// 演出の間はキャラクターが並んだ状態で待ち、爆弾は出さない。
+        /// </summary>
+        public IRallyIntro Intro { get; set; }
+
+        /// <summary>試合前の演出を流しているか。</summary>
+        public bool IsPlayingIntro => state == State.Intro;
 
         /// <summary>勝敗が決まり、少し間を置いたあとに呼ばれる。引数は勝者（引き分けなら null）。</summary>
         public event Action<RallyCharacter> GameFinished;
@@ -90,7 +102,7 @@ namespace BomberRally
         public float SpeedRatio => difficulty == null ? 0f : difficulty.SpeedRatio(currentFlightTime);
 
         /// <summary>試合中か（サーブ〜勝敗が決まるまで）。待機中・試合後は false。時間で変わる演出（空の色など）の時計に使う。</summary>
-        public bool IsInPlay => difficulty != null && state != State.Idle && state != State.GameOver;
+        public bool IsInPlay => difficulty != null && state != State.Idle && state != State.Intro && state != State.GameOver;
 
         /// <summary>今の試合の順位。試合が終わった後の結果は RallyRanking.Last でも読める。</summary>
         public RallyRanking Ranking => ranking;
@@ -122,8 +134,38 @@ namespace BomberRally
         /// <summary>指定の難易度で最初から始める。</summary>
         public void StartGame(DifficultySettings settings)
         {
+            if (introRoutine != null)
+            {
+                StopCoroutine(introRoutine);
+                introRoutine = null;
+                Intro?.Cancel();
+            }
+
             difficulty = settings;
+            // 演出の間に「最速」扱いにならないよう、最初の速さにしておく
+            currentFlightTime = settings.initialFlightTime;
             GameStarted?.Invoke(settings);
+
+            if (Intro != null && Intro.ShouldPlay(settings))
+            {
+                introRoutine = StartCoroutine(PlayIntroThenStart());
+                return;
+            }
+            StartRound();
+        }
+
+        private IEnumerator PlayIntroThenStart()
+        {
+            foreach (var c in characters) c.ResetForRound();
+            formation.Arrange(characters);
+            bomb.gameObject.SetActive(false);
+            lastJudgement = "";
+            rallyCount = 0;
+            SetState(State.Intro, 0f);
+
+            yield return Intro.Play(difficulty);
+
+            introRoutine = null;
             StartRound();
         }
 
@@ -300,7 +342,7 @@ namespace BomberRally
         // HUD ができるまでの確認用表示
         private void OnGUI()
         {
-            if (difficulty == null) return;
+            if (difficulty == null || state == State.Intro) return;
             var style = new GUIStyle(GUI.skin.label) { fontSize = 22 };
             GUILayout.BeginArea(new Rect(16, 16, 600, 480));
             GUILayout.Label($"難易度: {difficulty.displayName}", style);

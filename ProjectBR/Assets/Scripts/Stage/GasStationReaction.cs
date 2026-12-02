@@ -62,10 +62,56 @@ namespace BomberRally
 
         private void OnGameStarted(DifficultySettings settings)
         {
+            ResetStage();
+        }
+
+        /// <summary>給油機の焦げと炎を消し、店員を持ち場へ戻す。</summary>
+        public void ResetStage()
+        {
             StopAllCoroutines();
             foreach (var pump in pumps) if (pump != null) pump.ResetState();
             if (staff != null) staff.ReturnHome();
         }
+
+        /// <summary>
+        /// 試合前の演出用。店員の持ち場に一番近い給油機に火をつけて返す（爆発はさせない）。
+        /// fire は炎の強さ（1 で最大）。小さいほど早く消し終わる。店員はまだ動かさない。
+        /// </summary>
+        public FuelPump IgniteForIntro(float fire = 1f)
+        {
+            var from = staff != null ? staff.transform.position : transform.position;
+            FuelPump best = null;
+            float bestDistance = float.MaxValue;
+            foreach (var pump in pumps)
+            {
+                if (pump == null) continue;
+                float d = (pump.transform.position - from).sqrMagnitude;
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = pump;
+                }
+            }
+            if (best != null)
+            {
+                best.Ignite();
+                best.Extinguish(1f - Mathf.Clamp01(fire));
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// 店員を給油機の消火に向かわせる。immediately なら走らずに、もう給油機の前で吹きかけ始めている状態にする。
+        /// standAngle は immediately のときの立ち位置（給油機の周りを回る角度）。
+        /// </summary>
+        public void SendStaff(FuelPump pump, bool immediately = false, float standAngle = 0f)
+        {
+            if (staff == null || pump == null) return;
+            if (immediately) staff.ExtinguishImmediately(pump, standAngle);
+            else staff.Extinguish(pump);
+        }
+
+        public GasStationStaff Staff => staff;
 
         private void OnBombExploded(RallyCharacter victim, Vector3 position)
         {
