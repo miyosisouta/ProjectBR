@@ -253,7 +253,7 @@ namespace BomberRally
             if (shakeStart < 0f || shakeTarget != cam.transform)
             {
                 shakeTarget = cam.transform;
-                shakeOrigin = shakeTarget.position;
+                shakeOrigin = shakeTarget.localPosition;
             }
             shakeStart = Time.unscaledTime;
             shakeSeed = Random.Range(0f, 100f);
@@ -283,7 +283,7 @@ namespace BomberRally
             float elapsed = Time.unscaledTime - shakeStart;
             if (elapsed >= s.shakeDuration)
             {
-                shakeTarget.position = shakeOrigin;
+                shakeTarget.localPosition = shakeOrigin;
                 shakeStart = -1f;
                 return;
             }
@@ -292,7 +292,7 @@ namespace BomberRally
             float n = elapsed * s.shakeFrequency;
             var offset = new Vector2(Mathf.PerlinNoise(shakeSeed, n) - 0.5f, Mathf.PerlinNoise(shakeSeed + 50f, n) - 0.5f) * 2f;
             offset *= s.shakeAmplitude * k * k;
-            shakeTarget.position = shakeOrigin + shakeTarget.right * offset.x + shakeTarget.up * offset.y;
+            shakeTarget.localPosition = shakeOrigin + shakeTarget.localRotation * new Vector3(offset.x, offset.y, 0f);
         }
 
         private void OnGUI()
@@ -317,7 +317,7 @@ namespace BomberRally
         {
             if (hitStopping) Time.timeScale = timeScaleBeforeStop;
             hitStopping = false;
-            if (shakeStart >= 0f && shakeTarget != null) shakeTarget.position = shakeOrigin;
+            if (shakeStart >= 0f && shakeTarget != null) shakeTarget.localPosition = shakeOrigin;
             shakeStart = -1f;
             screenFlashStart = -1f;
             lightStart = -1f;

@@ -128,7 +128,7 @@ namespace BomberRally
             if (shakeEnd < 0f || shakeTarget != cam.transform)
             {
                 shakeTarget = cam.transform;
-                shakeOrigin = shakeTarget.position;
+                shakeOrigin = shakeTarget.localPosition;
             }
             shakeEnd = Time.time + s.shakeDuration;
         }
@@ -138,7 +138,7 @@ namespace BomberRally
             if (shakeEnd < 0f || shakeTarget == null) return;
             if (Time.time >= shakeEnd)
             {
-                shakeTarget.position = shakeOrigin;
+                shakeTarget.localPosition = shakeOrigin;
                 shakeEnd = -1f;
                 return;
             }
@@ -146,12 +146,12 @@ namespace BomberRally
             var s = Settings;
             float k = (shakeEnd - Time.time) / Mathf.Max(0.0001f, s.shakeDuration);
             var offset = Random.insideUnitCircle * s.shakeAmplitude * Mathf.Clamp01(k);
-            shakeTarget.position = shakeOrigin + shakeTarget.right * offset.x + shakeTarget.up * offset.y;
+            shakeTarget.localPosition = shakeOrigin + shakeTarget.localRotation * new Vector3(offset.x, offset.y, 0f);
         }
 
         private void OnDisable()
         {
-            if (shakeEnd >= 0f && shakeTarget != null) shakeTarget.position = shakeOrigin;
+            if (shakeEnd >= 0f && shakeTarget != null) shakeTarget.localPosition = shakeOrigin;
             shakeEnd = -1f;
         }
     }
