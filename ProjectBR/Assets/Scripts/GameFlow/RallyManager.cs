@@ -92,6 +92,12 @@ namespace BomberRally
 
         public int RallyCount => rallyCount;
 
+        /// <summary>ラリーで使っている爆弾。カメラが追いかけるのに使う。</summary>
+        public Bomb Bomb => bomb;
+
+        /// <summary>試合に出ている全員（脱落した人も含む）。カメラが生存人数を見るのに使う。</summary>
+        public IReadOnlyList<RallyCharacter> Characters => characters;
+
         /// <summary>今の難易度。StartGame が呼ばれるまでは null。</summary>
         public DifficultySettings Difficulty => difficulty;
 
