@@ -48,7 +48,7 @@ namespace BomberRally
         [Tooltip("ステージの時間帯")]
         public StageTimeOfDay timeOfDay = StageTimeOfDay.Day;
 
-        /// <summary>タイトルなどで選んだ難易度。シーンをまたいで覚えておく。</summary>
+        /// <summary>人数選択画面で選んだ難易度。シーンをまたいで覚えておく。</summary>
         public static DifficultyLevel Selected { get; set; } = DifficultyLevel.Normal;
 
         /// <summary>
@@ -60,18 +60,6 @@ namespace BomberRally
         public float CpuSuccessRate(float flightTime)
         {
             return Mathf.Lerp(cpuSuccessRateAtSlowest, cpuSuccessRateAtFastest, SpeedRatio(flightTime));
-        }
-
-        /// <summary>表示名以外の数値をすべて写す。テスト用ウィンドウでいじった値をアセットに保存するときに使う。</summary>
-        public void CopyValuesFrom(DifficultySettings other)
-        {
-            cpuSuccessRateAtSlowest = other.cpuSuccessRateAtSlowest;
-            cpuSuccessRateAtFastest = other.cpuSuccessRateAtFastest;
-            cpuPerfectRate = other.cpuPerfectRate;
-            cpuFocusHumanRate = other.cpuFocusHumanRate;
-            initialFlightTime = other.initialFlightTime;
-            minFlightTime = other.minFlightTime;
-            hitWindow = other.hitWindow;
         }
 
         public static DifficultySettings Load(DifficultyLevel level)

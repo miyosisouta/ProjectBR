@@ -24,7 +24,30 @@ namespace BomberRally
         [Tooltip("スティックをこれ以上倒したら方向入力とみなす")]
         [Range(0.1f, 1f)] [SerializeField] private float stickDeadZone = 0.5f;
 
+        /// <summary>プレイヤー番号ごとのキーボード割り当て（打つ・前・左・右）。1 台のキーボードを分け合えるようにずらしてある。</summary>
+        private static readonly Key[][] KeyboardLayouts =
+        {
+            new[] { Key.Space, Key.UpArrow, Key.LeftArrow, Key.RightArrow },
+            new[] { Key.LeftShift, Key.W, Key.A, Key.D },
+            new[] { Key.Semicolon, Key.I, Key.J, Key.L },
+            new[] { Key.Numpad0, Key.Numpad8, Key.Numpad4, Key.Numpad6 },
+        };
+
         private RallyCharacter owner;
+
+        /// <summary>
+        /// プレイヤー番号（0 始まり）に合わせてキーとゲームパッドを割り当てる。
+        /// 人数選択で CPU から人間に切り替えたときに使う。ゲームパッドは番号と同じ接続順のものを使う。
+        /// </summary>
+        public void ConfigureForPlayer(int playerIndex)
+        {
+            var layout = KeyboardLayouts[Mathf.Clamp(playerIndex, 0, KeyboardLayouts.Length - 1)];
+            keyboardKey = layout[0];
+            forwardKey = layout[1];
+            leftKey = layout[2];
+            rightKey = layout[3];
+            gamepadIndex = playerIndex;
+        }
 
         /// <summary>今の狙い。None は未設定（ランダム）。</summary>
         public HitDirection CurrentAim { get; private set; }

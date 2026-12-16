@@ -72,6 +72,23 @@ namespace BomberRally
             Controller.Initialize(this);
         }
 
+        /// <summary>
+        /// 操作役を人間か CPU に付け替える。Setup より前に呼ぶ。
+        /// 既に望みの操作役が付いていれば、シーンで設定したキー割り当てをそのまま使う。
+        /// </summary>
+        /// <param name="playerIndex">人間にするとき、キーとゲームパッドを決めるプレイヤー番号（0 始まり）</param>
+        public void SetControlType(bool human, int playerIndex)
+        {
+            var current = GetComponent<IHitController>();
+            if (current != null && human == (current is HumanHitController)) return;
+
+            // Setup がすぐ GetComponent するので、次のフレームを待たずに消す
+            if (current is Component old) DestroyImmediate(old);
+
+            if (human) gameObject.AddComponent<HumanHitController>().ConfigureForPlayer(playerIndex);
+            else gameObject.AddComponent<CpuHitController>();
+        }
+
         public void RequestHit(HitDirection direction) => HitRequested?.Invoke(this, direction);
 
         /// <summary>自分から見て direction 側にいる相手。いなければ null。</summary>

@@ -120,6 +120,15 @@ namespace BomberRally
             if (explosionEffect == null) explosionEffect = GetComponent<ExplosionEffect>();
             if (explosionEffect == null) explosionEffect = gameObject.AddComponent<ExplosionEffect>();
 
+            // 人数選択画面から来たときは、前から選んだ人数ぶんを人間、残りを CPU にする
+            if (GameSetup.HasSelection)
+            {
+                for (int i = 0; i < characters.Length; i++)
+                {
+                    characters[i].SetControlType(i < GameSetup.HumanPlayerCount, i);
+                }
+            }
+
             for (int i = 0; i < characters.Length; i++)
             {
                 characters[i].Setup(i, characters);
@@ -220,7 +229,7 @@ namespace BomberRally
                     break;
 
                 case State.GameOver:
-                    // 知らせる先があればそちらに任せる（テスト用ウィンドウなど）。なければ R でもう一度
+                    // 知らせる先があればそちらに任せる。なければ R でもう一度
                     if (GameFinished != null)
                     {
                         if (Time.time < stateTimer) break;

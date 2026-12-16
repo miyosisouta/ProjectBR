@@ -11,6 +11,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/TitleScene.unity
     guid: 531d210b6ff16ac4c87ef8f171b5af63
+  - enabled: 1
+    path: Assets/Scenes/GameSetupScene.unity
+    guid: de20a8a3f25a8b34db0be540d0a0c027
+  - enabled: 1
+    path: Assets/Scenes/RallyPrototype.unity
+    guid: c021ccfef3d52014d9b80c472dfff827
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
