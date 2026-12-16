@@ -189,7 +189,7 @@ namespace BomberRally
                 SnapToBase();
                 return;
             }
-            // 難易度が決まるまで（テスト用ウィンドウで待っている間）は基準の位置のまま
+            // 難易度が決まるまで（試合が始まるまで）は基準の位置のまま
             if (manager.Difficulty == null) return;
 
             UpdateStage(manager.SpeedRatio);
